@@ -28,3 +28,4 @@ story_output.txt
 test*.py
 *.mp4
 *.json
+*.srt

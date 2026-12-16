@@ -2,20 +2,23 @@ import json
 from ollama import chat
 
 
-MODEL = "qwen3:8b"
+MODEL = "gemma4:e4b"
 
 # Minimum score required to keep a candidate.
 MIN_SCORE = 7.0
 
-# Scoring weights.
+# Scoring weights (must sum to 1.0).
+# Hook matters most, then novelty and story potential, then the rest.
 WEIGHTS = {
-    "hook_potential": 0.20,
-    "story_potential": 0.15,
-    "emotional_impact": 0.20,
-    "clarity": 0.15,
-    "novelty": 0.15,
-    "tiktok_potential": 0.15,
+    "hook_potential": 0.30,
+    "novelty": 0.20,
+    "story_potential": 0.20,
+    "emotional_impact": 0.10,
+    "clarity": 0.10,
+    "tiktok_potential": 0.10,
 }
+
+assert abs(sum(WEIGHTS.values()) - 1.0) < 1e-9, "WEIGHTS must sum to 1.0"
 
 
 PROMPTS = [
@@ -60,11 +63,13 @@ Score each category from 1 to 10:
    common short-form fiction concepts?
 
 6. tiktok_potential:
-    How well could this premise work as a 60–120 second narrated 
+    How well could this premise work as a 180–240 second narrated 
     short-form video, considering its hook, narrative potential, 
     emotional impact, and ability to sustain viewer interest? Also 
     consider whether graphic violence, gore, or other sensitive 
-    content could violate TikTok/YouTube policies or affect monetization.
+    content could violate TikTok/YouTube policies or affect monetization
+    as well as the tone of the prompt. Upbeat, humorous, adventure-y prompts
+    must be ranked higher, while somber, sad, and overall sorrowful prompts are ranked lower
 
 Return ONLY valid JSON using exactly this structure:
 
@@ -107,7 +112,7 @@ def evaluate_prompt(prompt):
     try:
         evaluation = json.loads(raw_response)
     except json.JSONDecodeError:
-        print("Could not parse Qwen's response:")
+        print(f"Could not parse {MODEL}'s response:")
         print(raw_response)
         raise
 
@@ -126,7 +131,7 @@ def calculate_score(evaluation):
 def main():
     candidates = []
 
-    print("Evaluating writing prompts with Qwen3 8B...\n")
+    print(f"Evaluating writing prompts with {MODEL}...\n")
 
     for prompt in PROMPTS:
         print(f"Evaluating: {prompt}")
@@ -164,10 +169,10 @@ def main():
 
         print("\nScores:")
         print(f"  Hook:             {candidate['hook_potential']}/10")
+        print(f"  Novelty:          {candidate['novelty']}/10")
         print(f"  Story potential:  {candidate['story_potential']}/10")
         print(f"  Emotional impact: {candidate['emotional_impact']}/10")
         print(f"  Clarity:          {candidate['clarity']}/10")
-        print(f"  Novelty:          {candidate['novelty']}/10")
         print(f"  TikTok potential: {candidate['tiktok_potential']}/10")
 
         print(f"\nRationale: {candidate['rationale']}")

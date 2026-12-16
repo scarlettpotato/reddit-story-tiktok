@@ -47,11 +47,19 @@ def search_posts(subreddit=None, author=None, query=None, limit=25, sort="desc",
         params["after"] = int(time.time()) - hours_back * 3600
 
     resp = requests.get(f"{BASE_URL}/posts/search", params=params, timeout=30)
+
+    response = resp
+
+    if response.status_code != 200:
+        print("Status:", response.status_code)
+        print("Response:", response.text)
+
+    response.raise_for_status()
     resp.raise_for_status()
     return resp.json().get("data", [])
 
 
-def top_posts_last_n_hours(subreddit, hours=24, top_n=20):
+def top_posts_last_n_hours(subreddit, hours=24, top_n=5):
     """
     Fetch posts from the last `hours` hours and return the `top_n` by score.
 
